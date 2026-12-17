@@ -111,14 +111,16 @@ local function worker(args)
     net_text:set_text(" N/A ")
     local signal_level = 0
     local function net_update()
-        awful.spawn.easy_async("awk 'NR==3 {printf \"%3.0f\" ,($3/70)*100}' /proc/net/wireless", function(stdout, stderr, reason, exit_code)
-            signal_level = tonumber( stdout )
-            if signal_level == nil then
+        awful.spawn.easy_async("iw dev " .. interface .. " link", function(stdout, stderr, reason, exit_code)
+            local dbm = tonumber(string.match(stdout, "signal:%s*([-%d]+)"))
+            if dbm == nil then
                 connected = false
+                signal_level = 0
                 net_text:set_text(" N/A ")
                 net_icon:set_image(draw_signal(0))
             else
                 connected = true
+                signal_level = math.min(100, math.max(0, 2 * (dbm + 100)))
                 net_text:set_text(string.format("%"..indent.."d%%", signal_level))
                 net_icon:set_image(draw_signal(signal_level))
             end
